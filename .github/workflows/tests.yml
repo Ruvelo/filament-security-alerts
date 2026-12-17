@@ -5,27 +5,18 @@ on:
     branches: [main]
   pull_request:
 
-# ruvelo/laravel-security-alerts and its core, ruvelo/security-advisories, aren't
-# on Packagist yet, so every job installs them from GitHub. Remove the "Find
-# laravel-security-alerts" steps once they are.
-
 jobs:
   quality:
     name: Code style and static analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
           extensions: pdo_sqlite, mbstring, intl
           coverage: none
-
-      - name: Find laravel-security-alerts
-        run: |
-          composer config repositories.lsa vcs https://github.com/Ruvelo/laravel-security-alerts
-          composer config repositories.sa vcs https://github.com/Ruvelo/security-advisories
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-interaction --no-progress
@@ -54,18 +45,13 @@ jobs:
     name: PHP ${{ matrix.php }} · Laravel ${{ matrix.laravel }} · Filament ${{ matrix.filament }} · ${{ matrix.stability }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           extensions: pdo_sqlite, mbstring, intl
           coverage: none
-
-      - name: Find laravel-security-alerts
-        run: |
-          composer config repositories.lsa vcs https://github.com/Ruvelo/laravel-security-alerts
-          composer config repositories.sa vcs https://github.com/Ruvelo/security-advisories
 
       - name: Install dependencies
         run: |
