@@ -22,6 +22,7 @@ return $panel
             ->canAccess(fn ($user) => $user->is_admin) // default: the `view-security-alerts` gate if defined
             ->canCheck(fn ($user) => $user->is_admin)  // default: the `check-security-alerts` gate if defined
             ->notifyOnCheck(false)            // true: a manual check also sends the alert email/Slack
+            ->checkEvery(60)                  // seconds between one user's checks; 0: no limit
             ->staleAfterHours(48)             // warn when no check ran for this long
             ->widget(true)                    // the dashboard widget
     );
@@ -31,6 +32,7 @@ return $panel
 - Read the panel's configuration with `SecurityAlertsPlugin::get()`, e.g. `SecurityAlertsPlugin::get()->userCanAccess($user)`.
 - Who may see it: by default everyone who can use the panel, unless the app defines the `view-security-alerts` gate. Define the gate or pass `canAccess()`; the page lists package names and versions of an app, which is worth restricting in a panel with non-admin users.
 - Who may run a check: the `check-security-alerts` gate if defined, otherwise whoever can see the page.
+- Check now runs once a minute per user (`checkEvery()`). The text is translatable: `php artisan vendor:publish --tag=filament-security-alerts-lang`, then edit `lang/vendor/filament-security-alerts/{locale}/security-alerts.php`.
 
 ### Do not
 

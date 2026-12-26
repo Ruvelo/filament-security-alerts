@@ -1,29 +1,31 @@
 @php
     /** @var \Ruvelo\FilamentSecurityAlerts\Support\Summary $summary */
+    $t = fn (string $key, array $replace = []): string => __('filament-security-alerts::security-alerts.'.$key, $replace);
+    $time = $summary->checkedAt === null ? '' : '<time datetime="'.e($summary->checkedAt->toIso8601String()).'" title="'.e($summary->checkedAt->toDayDateTimeString()).'">'.e($summary->checkedAt->diffForHumans()).'</time>';
 @endphp
 
 <div class="fi-sa-status" role="status">
     @if (! $summary->installed)
-        <x-filament::badge color="danger" :icon="\Filament\Support\Icons\Heroicon::ExclamationCircle">Not set up</x-filament::badge>
-        <span>The alerts table is missing. Run <code>php artisan migrate</code>, then check.</span>
+        <x-filament::badge color="danger" :icon="\Filament\Support\Icons\Heroicon::ExclamationCircle">{{ $t('not_set_up') }}</x-filament::badge>
+        <span>{!! $t('table_missing') !!}</span>
     @elseif ($summary->neverChecked())
-        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">Not checked yet</x-filament::badge>
-        <span>Click “Check now”, or make sure the Laravel scheduler is running: the check runs daily.</span>
+        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">{{ $t('not_checked') }}</x-filament::badge>
+        <span>{{ $t('not_checked_hint') }}</span>
     @elseif ($summary->isStale())
-        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">Out of date</x-filament::badge>
+        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">{{ $t('out_of_date') }}</x-filament::badge>
         <span>
-            Last checked <time datetime="{{ $summary->checkedAt?->toIso8601String() }}" title="{{ $summary->checkedAt?->toDayDateTimeString() }}">{{ $summary->checkedAt?->diffForHumans() }}</time>.
-            Is the Laravel scheduler running?
+            {!! $t('last_checked_at', ['time' => $time]) !!}
+            {{ $t('scheduler_running') }}
         </span>
     @else
-        <x-filament::badge color="gray" :icon="\Filament\Support\Icons\Heroicon::Clock">Checked</x-filament::badge>
+        <x-filament::badge color="gray" :icon="\Filament\Support\Icons\Heroicon::Clock">{{ $t('checked') }}</x-filament::badge>
         <span>
-            <time datetime="{{ $summary->checkedAt?->toIso8601String() }}" title="{{ $summary->checkedAt?->toDayDateTimeString() }}">{{ $summary->checkedAt?->diffForHumans() }}</time>@if ($summary->packages !== null), {{ \Ruvelo\FilamentSecurityAlerts\Support\Summary::noun('package', $summary->packages) }} looked at @endif@if ($summary->source !== null) · via {{ $summary->source }}@endif
+            {!! $time !!}@if ($summary->packages !== null), {{ $t('looked_at', ['packages' => trans_choice('filament-security-alerts::security-alerts.packages', $summary->packages)]) }} @endif@if ($summary->source !== null) · {{ $t('via', ['source' => $summary->source]) }}@endif
         </span>
     @endif
 
     @if ($summary->installed && ! $summary->complete && ! $summary->neverChecked())
-        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">Incomplete</x-filament::badge>
-        <span>A lockfile or advisory source couldn’t be read. Nothing was marked as fixed.</span>
+        <x-filament::badge color="warning" :icon="\Filament\Support\Icons\Heroicon::ExclamationTriangle">{{ $t('incomplete') }}</x-filament::badge>
+        <span>{{ $t('incomplete_hint') }}</span>
     @endif
 </div>

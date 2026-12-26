@@ -38,7 +38,7 @@ class SecurityAlertsPlugin implements Plugin
 
     protected string|UnitEnum|Closure|null $navigationGroup = null;
 
-    protected string|Closure $navigationLabel = 'Security alerts';
+    protected string|Closure|null $navigationLabel = null;
 
     protected string|BackedEnum|Htmlable|Closure|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 
@@ -57,6 +57,8 @@ class SecurityAlertsPlugin implements Plugin
     protected bool $notifiesOnCheck = false;
 
     protected int $staleAfterHours = 48;
+
+    protected int $checkEvery = 60;
 
     public static function make(): static
     {
@@ -119,7 +121,23 @@ class SecurityAlertsPlugin implements Plugin
 
     public function getNavigationLabel(): string
     {
-        return (string) $this->evaluate($this->navigationLabel);
+        return (string) ($this->evaluate($this->navigationLabel) ?? __('filament-security-alerts::security-alerts.navigation_label'));
+    }
+
+    /**
+     * How often one user may press "Check now", in seconds; 0 for no limit.
+     * Each check calls the advisory feeds, so the default is once a minute.
+     */
+    public function checkEvery(int $seconds): static
+    {
+        $this->checkEvery = max(0, $seconds);
+
+        return $this;
+    }
+
+    public function getCheckEvery(): int
+    {
+        return $this->checkEvery;
     }
 
     public function navigationIcon(string|BackedEnum|Htmlable|Closure|null $icon): static

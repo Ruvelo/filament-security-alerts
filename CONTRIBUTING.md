@@ -31,7 +31,7 @@ composer check
 | `composer analyse` | Static analysis (PHPStan level 8 with Larastan) |
 | `composer demo` | Build the screenshot gallery into `build/` |
 
-CI runs the tests on PHP 8.3 and 8.4, Laravel 12 and 13, and Filament 4 and 5, with both the lowest and the latest dependencies. To try the lowest locally, copy the repo somewhere else and run `composer update --prefer-lowest` after requiring the versions you want.
+CI runs the tests on PHP 8.3, 8.4 and 8.5, Laravel 12 and 13, and Filament 4 and 5, with both the lowest and the latest dependencies (PHP 8.5 with the latest only), on every pull request and every Monday. To try the lowest locally, copy the repo somewhere else and run `composer update --prefer-lowest` after requiring the versions you want.
 
 ## Seeing your change
 
