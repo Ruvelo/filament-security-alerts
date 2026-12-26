@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\FilamentSecurityAlerts\Tests\Feature;
 
+use Filament\Notifications\Notification;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
@@ -98,6 +99,7 @@ class CheckActionTest extends TestCase
         $first = count(Http::recorded());
         $this->assertGreaterThan(0, $first);
 
+        $this->travel(61)->seconds();
         Livewire::test(SecurityAlertsPage::class)->callAction('check');
         $this->assertGreaterThan($first, count(Http::recorded()));
     }
@@ -165,5 +167,52 @@ class CheckActionTest extends TestCase
         $this->signIn();
 
         Livewire::test(SecurityAlertsPage::class)->assertActionVisible('check')->assertActionEnabled('check');
+    }
+
+    public function test_check_now_runs_once_a_minute_per_user(): void
+    {
+        $this->signIn();
+        $this->fakeFeeds();
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')->assertNotified('Check complete: exploited in the wild');
+        $calls = count(Http::recorded());
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')->assertNotified('Checked a moment ago');
+        $this->assertSame($calls, count(Http::recorded()));
+
+        // Someone else may still check.
+        $this->signIn('Tomás Reyes');
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')->assertNotified('Check complete: exploited in the wild');
+
+        $this->signIn();
+        $this->travel(61)->seconds();
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')->assertNotified('Check complete: exploited in the wild');
+    }
+
+    public function test_the_wait_is_said_in_seconds(): void
+    {
+        $this->signIn();
+        $this->fakeFeeds();
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check');
+        $this->travel(15)->seconds();
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')
+            ->assertNotified(Notification::make()->warning()->title('Checked a moment ago')->body('Try again in 45 seconds.'));
+    }
+
+    public function test_the_check_limit_can_be_changed_or_turned_off(): void
+    {
+        $this->signIn();
+        $this->fakeFeeds();
+        $this->plugin()->checkEvery(0);
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check');
+        $calls = count(Http::recorded());
+
+        Livewire::test(SecurityAlertsPage::class)->callAction('check')->assertNotified('Check complete: exploited in the wild');
+        $this->assertGreaterThan($calls, count(Http::recorded()));
+        $this->assertSame(0, $this->plugin()->getCheckEvery());
+        $this->assertSame(300, $this->plugin()->checkEvery(300)->getCheckEvery());
     }
 }

@@ -29,6 +29,8 @@ php artisan migrate
 
 Then add `SecurityAlertsPlugin::make()` to your panel (see [Install](#install)). Filament panels need a server, so the [live demo](https://ruvelo.github.io/filament-security-alerts/) is a gallery of screenshots; [the package's own demo](https://ruvelo.github.io/laravel-security-alerts/) is the real thing, rendered statically.
 
+Built to [the Ruvelo Five](https://ruvelo.github.io/#five): compact, correct, clear, complete, customisable.
+
 ## A quick tour
 
 <img src="art/screenshot-page.png" alt="The Security alerts page: an exploited Livewire flaw at the top, then critical, high and medium findings with installed and fixed versions">
@@ -137,13 +139,14 @@ SecurityAlertsPlugin::make()
 | Method | Default | |
 |---|---|---|
 | `navigationGroup()` | none | Navigation group: a string, an enum or a closure |
-| `navigationLabel()` | `Security alerts` | Label in the navigation, and the page's title |
+| `navigationLabel()` | `Security alerts`, translated | Label in the navigation, and the page's title |
 | `navigationIcon()` | `Heroicon::OutlinedShieldExclamation` | Any Filament icon |
 | `navigationSort()` | none | Position in the navigation |
 | `navigationBadge()` | `true` | The exploited + critical count beside the item |
 | `slug()` | `security-alerts` | URL segment: `/admin/security-alerts` |
 | `canAccess()` | the `view-security-alerts` gate, if defined; else everyone in the panel | `bool` or a closure given `$user` |
 | `canCheck()` | the `check-security-alerts` gate, if defined; else whoever can see the page | Who gets the Check now button |
+| `checkEvery()` | `60` | Seconds before the same user can press Check now again; `0` for no limit |
 | `notifyOnCheck()` | `false` | Also send the alert email or Slack message for what a manual check finds |
 | `staleAfterHours()` | `48` | How long without a check before the widget and page warn |
 | `widget()` | `true` | The dashboard widget |
@@ -152,7 +155,7 @@ Read the configuration back with `SecurityAlertsPlugin::get()`, the instance reg
 
 **Why doesn't Check now send mail?** The scheduled check sends one email for everything new, and anything not sent waits for the next one. A button shouldn't email your team by surprise, so a manual check only records what it finds. Turn on `notifyOnCheck()` if you want it to behave exactly like the scheduled one.
 
-**Check now calls the advisory source** (Valtry's signed API by default, falling back to Packagist, OSV and CISA; see the package's `source` setting) and can take several seconds on a large app. It uses fresh answers, not the cache. Only package names and versions are sent, exactly as in the package.
+**Check now calls the advisory source** (Valtry's signed API by default, falling back to Packagist, OSV and CISA; see the package's `source` setting) and can take several seconds on a large app. It uses fresh answers, not the cache. Only package names and versions are sent, exactly as in the package. Each user can run it once a minute; pressing it again sooner says how many seconds to wait. Change that with `checkEvery()`.
 
 ### URLs
 
@@ -171,6 +174,18 @@ The plugin uses Filament's components and your panel's colours. The suggested pr
 ```
 php artisan vendor:publish --tag=filament-security-alerts-views
 ```
+
+**Content Security Policy.** The plugin's few styles carry the nonce from `Vite::useCspNonce()` when you set one, so a strict `style-src` doesn't block them.
+
+## Translations
+
+Every label, notice and line of text the plugin shows goes through Laravel's translator, under `filament-security-alerts::security-alerts`. Publish the English file and add your locale beside it:
+
+```
+php artisan vendor:publish --tag=filament-security-alerts-lang
+```
+
+That copies it to `lang/vendor/filament-security-alerts/en/security-alerts.php`; add `fr/security-alerts.php` (or any locale) next to it. Severity and ecosystem names come from `ruvelo/laravel-security-alerts`. A label passed to `navigationLabel()` is used as given.
 
 ## For developers
 

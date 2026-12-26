@@ -1,4 +1,4 @@
-<style>
+<style @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
     /* ruvelo/filament-security-alerts: only what Filament's theme has no class for. */
     .fi-sa-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-size: .875rem; color: var(--gray-600); }
     .fi-sa-status code { font-size: .8125rem; padding: .0625rem .375rem; border-radius: .375rem; background: var(--gray-100); }

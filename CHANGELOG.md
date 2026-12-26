@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- **Translations**: every label, notice and status line goes through `filament-security-alerts::security-alerts`; `php artisan vendor:publish --tag=filament-security-alerts-lang` to translate it. Dates in the table use the locale's month names. English is unchanged, and a label passed to `navigationLabel()` still wins.
+- `checkEvery(int $seconds)` on the plugin: how often one user may run Check now (`0` for no limit).
+- The plugin's `<style>` carries the CSP nonce when the app sets one with `Vite::useCspNonce()`.
+
+### Changed
+
+- **Check now runs once a minute per user** by default. Each check calls the advisory feeds, so repeated clicks no longer each send a burst of requests; a click within the minute says how long to wait. Use `checkEvery()` to change or lift it.
+- The navigation badge, its colour and its tooltip, the status line and the widget now share one read of the open alerts per request, instead of each running its own queries.
+- CI runs on PHP 8.5 and every week.
+
 ## [1.1.0] - 2026-10-13
 
 Requires `ruvelo/laravel-security-alerts` ^2.0, which moved its scanning to the shared core `ruvelo/security-advisories`. Nothing to do when upgrading: the stored alerts and the table are unchanged.
@@ -33,6 +47,7 @@ Requires `ruvelo/laravel-security-alerts` ^2.0, which moved its scanning to the 
 - Laravel Boost guidelines (`resources/boost/guidelines/core.blade.php`).
 - Screenshots of a Halyard admin panel in light and dark, and a gallery site on GitHub Pages.
 
-[Unreleased]: https://github.com/Ruvelo/filament-security-alerts/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/filament-security-alerts/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Ruvelo/filament-security-alerts/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Ruvelo/filament-security-alerts/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Ruvelo/filament-security-alerts/releases/tag/v1.0.0

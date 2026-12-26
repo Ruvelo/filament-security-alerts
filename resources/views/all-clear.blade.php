@@ -1,5 +1,6 @@
 @php
     /** @var \Ruvelo\FilamentSecurityAlerts\Support\Summary $summary */
+    $t = fn (string $key, array $replace = []): string => __('filament-security-alerts::security-alerts.'.$key, $replace);
 @endphp
 
 <div class="fi-ta-empty-state fi-sa-clear" role="status">
@@ -9,17 +10,17 @@
         </div>
 
         @if ($summary->neverChecked())
-            <h4 class="fi-ta-empty-state-heading">Nothing found yet</h4>
-            <p class="fi-ta-empty-state-description">No check has run. Click “Check now” to look at the packages this app runs.</p>
+            <h4 class="fi-ta-empty-state-heading">{{ $t('nothing_found') }}</h4>
+            <p class="fi-ta-empty-state-description">{{ $t('no_check_hint') }}</p>
         @else
-            <h4 class="fi-ta-empty-state-heading">All clear</h4>
+            <h4 class="fi-ta-empty-state-heading">{{ $t('all_clear') }}</h4>
             <p class="fi-ta-empty-state-description">
                 @if ($summary->packages !== null)
-                    None of the {{ number_format($summary->packages) }} packages this app runs has a known vulnerability.
+                    {{ $t('none_of_count', ['count' => number_format($summary->packages)]) }}
                 @else
-                    None of the packages this app runs has a known vulnerability.
+                    {{ $t('none_of') }}
                 @endif
-                Checked {{ $summary->checkedAt?->diffForHumans() }}.
+                {{ $t('checked_ago', ['when' => $summary->checkedAt?->diffForHumans()]) }}
             </p>
         @endif
     </div>

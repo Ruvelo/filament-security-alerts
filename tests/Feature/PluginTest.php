@@ -9,8 +9,12 @@ use Filament\Panel;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\ServiceProvider;
+use Ruvelo\FilamentSecurityAlerts\FilamentSecurityAlertsServiceProvider;
 use Ruvelo\FilamentSecurityAlerts\Pages\SecurityAlertsPage;
 use Ruvelo\FilamentSecurityAlerts\SecurityAlertsPlugin;
 use Ruvelo\FilamentSecurityAlerts\Tests\TestCase;
@@ -267,5 +271,77 @@ class PluginTest extends TestCase
 
         $this->assertNull(SecurityAlertsPage::getNavigationBadge());
         $this->get('/admin')->assertOk();
+    }
+
+    public function test_its_styles_carry_the_csp_nonce(): void
+    {
+        $this->signIn();
+
+        $this->get(SecurityAlertsPage::getUrl())->assertDontSee('nonce=', escape: false);
+
+        Vite::useCspNonce('n0nce');
+
+        $html = (string) $this->get(SecurityAlertsPage::getUrl())->getContent();
+        $this->assertMatchesRegularExpression('/<style\s+nonce="n0nce"\s*>\s*\/\* ruvelo\/filament-security-alerts/', $html);
+    }
+
+    public function test_the_badge_colour_and_tooltip_share_one_read_per_request(): void
+    {
+        $this->signIn();
+        SecurityAlert::factory()->exploited()->create();
+        SecurityAlert::factory()->severity(Severity::Critical)->create();
+
+        $reads = 0;
+        DB::listen(function ($query) use (&$reads): void {
+            if (str_contains($query->sql, 'security_alerts')) {
+                $reads++;
+            }
+        });
+
+        $this->assertSame('2', SecurityAlertsPage::getNavigationBadge());
+        $this->assertSame('danger', SecurityAlertsPage::getNavigationBadgeColor());
+        $this->assertSame('2 critical, 1 exploited in the wild', SecurityAlertsPage::getNavigationBadgeTooltip());
+        SecurityAlertsPage::summary();
+
+        $this->assertSame(1, $reads);
+
+        // A check drops it, so what follows reads the new answer.
+        SecurityAlertsPage::forgetSummary();
+        SecurityAlert::query()->delete();
+        $this->assertNull(SecurityAlertsPage::getNavigationBadge());
+    }
+
+    public function test_the_text_can_be_translated(): void
+    {
+        $this->signIn();
+        SecurityAlert::factory()->severity(Severity::Critical)->create();
+        app('translator')->addLines([
+            'security-alerts.navigation_label' => 'Alertes de sécurité',
+            'security-alerts.badge.critical' => ':count critique',
+            'security-alerts.check_now' => 'Vérifier',
+            'security-alerts.widget.heading' => 'Alertes',
+        ], 'fr', 'filament-security-alerts');
+        app()->setLocale('fr');
+
+        $this->assertSame('Alertes de sécurité', SecurityAlertsPlugin::get()->getNavigationLabel());
+        $this->assertSame('1 critique', SecurityAlertsPage::getNavigationBadgeTooltip());
+        $this->get(SecurityAlertsPage::getUrl())->assertSee('Alertes de sécurité')->assertSee('Vérifier');
+        $this->get('/admin')->assertSee('Alertes');
+    }
+
+    public function test_a_navigation_label_set_on_the_plugin_wins_over_the_translation(): void
+    {
+        app('translator')->addLines(['security-alerts.navigation_label' => 'Alertes'], 'fr', 'filament-security-alerts');
+        app()->setLocale('fr');
+
+        $this->assertSame('Vulnerabilities', SecurityAlertsPlugin::make()->navigationLabel('Vulnerabilities')->getNavigationLabel());
+    }
+
+    public function test_the_translations_can_be_published(): void
+    {
+        $paths = ServiceProvider::pathsToPublish(FilamentSecurityAlertsServiceProvider::class, 'filament-security-alerts-lang');
+
+        $this->assertCount(1, $paths);
+        $this->assertFileExists(array_key_first($paths).'/en/security-alerts.php');
     }
 }
